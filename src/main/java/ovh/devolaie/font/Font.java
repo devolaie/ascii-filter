@@ -118,14 +118,14 @@ public class Font {
         };
 
         byte[] blank = {
-                (byte)0b11111111,
-                (byte)0b11111111,
-                (byte)0b11111111,
-                (byte)0b11111111,
-                (byte)0b11111111,
-                (byte)0b11111111,
-                (byte)0b11111111,
-                (byte)0b11111111
+                (byte)0b00000000,
+                (byte)0b01111110,
+                (byte)0b01111110,
+                (byte)0b01111110,
+                (byte)0b01111110,
+                (byte)0b01111110,
+                (byte)0b01111110,
+                (byte)0b00000000
         };
 
         f[0] = space;
