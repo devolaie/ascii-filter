@@ -1,7 +1,7 @@
 #define CELL 8
 #define FONT_LEVELS 10
 
-__kernel void gpuKernel(
+__kernel void asciiFilter(
     __global const int *src,      // src ARGB pixels | srcWidth * srcHeight
     __global int *dst,            // dst ARGB pixels | srcWidth * srcHeight
     const int srcWidth,

@@ -45,7 +45,6 @@ public class UserInterface extends PApplet {
     }
 
     private void guiSetup(){
-        System.out.println("test");
         cp5 = new ControlP5(this);
         cp5.begin();
         cp5.addTextlabel("title")
@@ -53,8 +52,8 @@ public class UserInterface extends PApplet {
                 .setPosition(375, 0)
                 .setColor(0xfff0f6ff)
                 .setFont(font(32));
-        cp5.addTextlabel("authorsTitle")
-                .setText("Authors")
+        cp5.addTextlabel("authorTitle")
+                .setText("Author")
                 .setPosition(110, 55)
                 .setColor(0xfff0f6ff)
                 .setFont(font(20));
@@ -68,15 +67,15 @@ public class UserInterface extends PApplet {
                 .setPosition(700, 55)
                 .setColor(0xfff0f6ff)
                 .setFont(font(20));
-        authors();
+        author();
         settingsGUI();
         cameraGUI();
         cp5.end();
     }
 
-    public void authors(){
-        cp5.addTextlabel("author1")
-                .setText("###### ######")
+    public void author(){
+        cp5.addTextlabel("author")
+                .setText("devolaie")
                 .setPosition(50, 110)
                 .setColor(0xfff0f6ff)
                 .setFont(font(14));
@@ -114,11 +113,6 @@ public class UserInterface extends PApplet {
                 .setFont(font(18));
 
         String[] cameras = Capture.list();
-
-        System.out.println("Available cameras:");
-        for (int i = 0; i < cameras.length; i++) {
-            System.out.println(i + ": " + cameras[i]);
-        }
 
         if(cameras != null && cameras.length != 0){
             for(int i = 0; i < cameras.length; i++){
