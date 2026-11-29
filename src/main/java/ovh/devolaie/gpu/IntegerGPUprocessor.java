@@ -4,10 +4,9 @@ import org.jocl.*;
 import ovh.devolaie.font.Font;
 import ovh.devolaie.sketches.CameraWindow;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
+import java.io.*;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 import static org.jocl.CL.*;
 
@@ -122,8 +121,7 @@ public class IntegerGPUprocessor {
         byte[] font = f.getFlatFont();
         fontBuffer = clCreateBuffer(context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, (long) Sizeof.cl_char * font.length, Pointer.to(font), status);
 
-        URL kernelPath = getKernelPath("integer_gpu_kernel.cl");
-        source = readFileToString(kernelPath.getPath());
+        source = readKernelSource("integer_gpu_kernel.cl");
         program = clCreateProgramWithSource(context, 1, new String[]{source}, new long[]{source.length()}, status);
 
         status[0] = clBuildProgram(program, 1, devices, null, null, null);
@@ -208,9 +206,15 @@ public class IntegerGPUprocessor {
         return content.toString();
     }
 
-    private URL getKernelPath(String name){
-        URL kernelURL = IntegerGPUprocessor.class.getClassLoader().getResource(name);
-        return kernelURL;
+    private String readKernelSource(String name){
+        try (InputStream in = IntegerGPUprocessor.class.getClassLoader().getResourceAsStream(name)) {
+            if (in == null) {
+                throw new IllegalStateException("Kernel not found on classpath: " + name);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read kernel " + name, e);
+        }
     }
 
     private void findBestWorkGroupSizes(int width, int height, int maxMultiplied){

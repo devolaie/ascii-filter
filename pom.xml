@@ -26,16 +26,6 @@
             <groupId>org.processing</groupId>
             <artifactId>core</artifactId>
             <version>4.5.8</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.jogamp.jogl</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-                <exclusion>
-                    <groupId>org.jogamp.gluegen</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
 
         <!-- OpenCL bindings -->
@@ -72,5 +62,4 @@
             <systemPath>${lib.dir}/controlP5.jar</systemPath>
         </dependency>
     </dependencies>
-
 </project>

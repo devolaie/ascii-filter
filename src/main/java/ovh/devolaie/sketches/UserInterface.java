@@ -14,18 +14,12 @@ import static javax.swing.JOptionPane.showMessageDialog;
 public class UserInterface extends PApplet {
     private final int WIDTH = 900;
     private final int HEIGHT = 400;
+    private static final String FONT_NAME = "SansSerif";
     private PFont font;
-    private URL fontPath;
     private ControlP5 cp5;
 
     public UserInterface(){
-        String font = "####.ttf";
-        fontPath = UserInterface.class.getClassLoader().getResource(font);
 
-        if(fontPath == null) {
-            System.err.println("Could not find font");
-            this.exit();
-        }
     }
 
     public void settings(){
@@ -51,28 +45,29 @@ public class UserInterface extends PApplet {
     }
 
     private void guiSetup(){
+        System.out.println("test");
         cp5 = new ControlP5(this);
         cp5.begin();
         cp5.addTextlabel("title")
                 .setText("Filtr ASCII")
                 .setPosition(375, 0)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 32));
+                .setFont(font(32));
         cp5.addTextlabel("authorsTitle")
                 .setText("Authors")
                 .setPosition(110, 55)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 20));
+                .setFont(font(20));
         cp5.addTextlabel("settings")
                 .setText("Settings")
                 .setPosition(405, 55)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 20));
+                .setFont(font(20));
         cp5.addTextlabel("camera")
                 .setText("Camera")
                 .setPosition(700, 55)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 20));
+                .setFont(font(20));
         authors();
         settingsGUI();
         cameraGUI();
@@ -84,7 +79,7 @@ public class UserInterface extends PApplet {
                 .setText("###### ######")
                 .setPosition(50, 110)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 14));
+                .setFont(font(14));
     }
 
     public void settingsGUI(){
@@ -92,7 +87,7 @@ public class UserInterface extends PApplet {
                 .setText("Color scale")
                 .setPosition(325, 80)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 18));
+                .setFont(font(18));
 
         RadioButton colorRadio = cp5.addRadioButton("colorRadio")
                 .setPosition(325, 110)
@@ -107,7 +102,7 @@ public class UserInterface extends PApplet {
                 .activate(0);
 
         for(Toggle t:colorRadio.getItems()){
-            t.getCaptionLabel().setFont(createFont(fontPath.getPath(), 16));
+            t.getCaptionLabel().setFont(font(16));
         }
     }
 
@@ -116,9 +111,15 @@ public class UserInterface extends PApplet {
                 .setText("Select camera")
                 .setPosition(625, 80)
                 .setColor(0xfff0f6ff)
-                .setFont(createFont(fontPath.getPath(), 18));
+                .setFont(font(18));
 
         String[] cameras = Capture.list();
+
+        System.out.println("Available cameras:");
+        for (int i = 0; i < cameras.length; i++) {
+            System.out.println(i + ": " + cameras[i]);
+        }
+
         if(cameras != null && cameras.length != 0){
             for(int i = 0; i < cameras.length; i++){
                 if(cameras[i].length() > 24){
@@ -132,12 +133,12 @@ public class UserInterface extends PApplet {
                     .setBarHeight(40)
                     .setItemHeight(25)
                     .addItems(cameraList)
-                    .setFont(createFont(fontPath.getPath(), 14));
+                    .setFont(font(14));
 
             cp5.addBang("startCamera")
                     .setPosition(725, 350)
                     .setSize(60, 25)
-                    .setFont(createFont(fontPath.getPath(), 16))
+                    .setFont(font(16))
                     .getCaptionLabel()
                     .align(ControlP5.CENTER, ControlP5.CENTER)
                     .setText("Start");
@@ -147,7 +148,7 @@ public class UserInterface extends PApplet {
                     .setPosition(625, 300)
                     .setFocus(true)
                     .setSize(100, 25)
-                    .setFont(createFont(fontPath.getPath(), 16))
+                    .setFont(font(16))
                     .setText("1920")
                     .getCaptionLabel()
                     .setText("");
@@ -157,7 +158,7 @@ public class UserInterface extends PApplet {
                     .setPosition(780, 300)
                     .setFocus(true)
                     .setSize(100, 25)
-                    .setFont(createFont(fontPath.getPath(), 16))
+                    .setFont(font(16))
                     .setText("1080")
                     .getCaptionLabel()
                     .setText("");
@@ -166,14 +167,14 @@ public class UserInterface extends PApplet {
                     .setText("X")
                     .setPosition(745, 297)
                     .setColor(0xfff0f6ff)
-                    .setFont(createFont(fontPath.getPath(), 20));
+                    .setFont(font(16));
         }
         else{
             cp5.addTextlabel("noCameraTitle")
                     .setText("No cameras found")
                     .setPosition(625, 110)
                     .setColor(0xfff0f6ff)
-                    .setFont(createFont(fontPath.getPath(), 14));
+                    .setFont(font(14));
         }
     }
 
@@ -191,6 +192,9 @@ public class UserInterface extends PApplet {
         } catch(Exception e){
             showMessageDialog(null, "Could not start camera.");
         }
+    }
 
+    private PFont font(int size){
+        return createFont(FONT_NAME, size);
     }
 }
