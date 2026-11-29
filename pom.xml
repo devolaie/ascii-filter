@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>ovh.devolaie</groupId>
+    <artifactId>ASCIIFilter</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>ASCII FIlter</name>
+    <description>Real-time webcam ASCII-art filter using OpenCL (JOCL) and Processing.</description>
+
+    <properties>
+        <maven.compiler.source>26</maven.compiler.source>
+        <maven.compiler.target>26</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Jars that are not available on Maven Central. Download links available in README. -->
+        <lib.dir>${project.basedir}/lib</lib.dir>
+    </properties>
+
+    <dependencies>
+        <!-- Processing core. JOGL is needed for P2D/P3D renderers, which are not used here. -->
+        <!-- Source: https://mvnrepository.com/artifact/org.processing/core -->
+        <dependency>
+            <groupId>org.processing</groupId>
+            <artifactId>core</artifactId>
+            <version>4.5.8</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.jogamp.jogl</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.jogamp.gluegen</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- OpenCL bindings -->
+        <!-- Source: https://mvnrepository.com/artifact/org.jocl/jocl -->
+        <dependency>
+            <groupId>org.jocl</groupId>
+            <artifactId>jocl</artifactId>
+            <version>2.0.6</version>
+        </dependency>
+
+        <!-- GStreamer bindings - used by Processing Video -->
+        <!-- Source: https://mvnrepository.com/artifact/org.freedesktop.gstreamer/gst1-java-core -->
+        <dependency>
+            <groupId>org.freedesktop.gstreamer</groupId>
+            <artifactId>gst1-java-core</artifactId>
+            <version>1.4.0</version>
+        </dependency>
+
+        <!-- Processing Video - not on Maven Central -->
+        <dependency>
+            <groupId>org.processing</groupId>
+            <artifactId>video</artifactId>
+            <version>2.2.2</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/video.jar</systemPath>
+        </dependency>
+
+        <!-- ControlP5 - not on Maven Central -->
+        <dependency>
+            <groupId>de.sojamo</groupId>
+            <artifactId>controlP5</artifactId>
+            <version>2.2.6</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/controlP5.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+</project>
