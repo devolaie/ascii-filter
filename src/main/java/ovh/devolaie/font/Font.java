@@ -1,6 +1,10 @@
 package ovh.devolaie.font;
 
+/** 8x8 bitmap glyphs used by the kernel
+ * Ordered from darkest to brightest.
+ */
 public class Font {
+    /** Returns all glyphs in one array. Glyph n starts at index n*8. */
     public byte[] getFlatFont(){
         byte[][] font = getFont();
         int totalSize = font.length * font[0].length;
@@ -15,6 +19,7 @@ public class Font {
         return flatFont;
     }
 
+    /** Returns the glyphs as [glyph][row]. */
     public byte[][] getFont(){
         byte[][] f = new byte[10][8];
 

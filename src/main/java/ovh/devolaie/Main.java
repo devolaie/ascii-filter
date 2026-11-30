@@ -3,7 +3,9 @@ package ovh.devolaie;
 import ovh.devolaie.sketches.UserInterface;
 import processing.core.PApplet;
 
+/** Entry point - starts the launcher window. */
 public class Main extends PApplet {
+    /** Creates the launcher and runs it as a Processing sketch */
     public static void main(String[] args) {
         try{
             UserInterface userInterface = new UserInterface();

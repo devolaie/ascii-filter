@@ -4,6 +4,10 @@ import ovh.devolaie.gpu.OpenCLAsciiFilter;
 import processing.core.PApplet;
 import processing.video.Capture;
 
+/**
+ * Live view
+ * Captures frames, runs them through the ASCII filter and draws the result.
+ */
 public class CameraWindow extends PApplet {
     private final UserInterface UI;
     private final int SUCCESS = 0;
@@ -16,6 +20,7 @@ public class CameraWindow extends PApplet {
 
     Capture cam;
 
+    /** Stores the settings and opens the window */
     public CameraWindow(int cameraNumber, int width, int height, UserInterface ui, int isColorful){
         super();
         this.CAMERA_NUMBER = cameraNumber;
@@ -25,10 +30,13 @@ public class CameraWindow extends PApplet {
         this.isColorful = isColorful;
         PApplet.runSketch(new String[]{this.getClass().getName()}, this);
     }
+
+    /** Sets the window size to the capture resolution */
     public void settings(){
         size(WIDTH,HEIGHT);
     }
 
+    /** Initialises OpenCL and starts the camera at 30 fps. */
     public void setup(){
         asciiFilter = new OpenCLAsciiFilter(WIDTH, HEIGHT, isColorful);
         if(asciiFilter.setupCL() != SUCCESS) throw new RuntimeException("OpenCL processor setup failed.");
@@ -40,6 +48,7 @@ public class CameraWindow extends PApplet {
         cam.start();
     }
 
+    /** Filters each new camera frame and draws it with the frame time overlay. */
     public void draw(){
         if(cam.available()){
             cam.read();
@@ -53,6 +62,7 @@ public class CameraWindow extends PApplet {
         text(String.valueOf(asciiFilter.getLastFrameTimeMs()), 30, 30);
     }
 
+    /** Releases OpenCL resources and closes the launcher. */
     @Override
     public void exit(){
         try {

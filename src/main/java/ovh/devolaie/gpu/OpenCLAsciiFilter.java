@@ -8,6 +8,10 @@ import java.nio.charset.StandardCharsets;
 
 import static org.jocl.CL.*;
 
+/**
+ * OpenCL code
+ * Sets up the device and runs the ASCII filter kernel on each frame.
+ */
 public class OpenCLAsciiFilter {
     private static final String KERNEL_FILE = "ascii_filter.cl";
     private static final String KERNEL_NAME = "asciiFilter";
@@ -48,6 +52,9 @@ public class OpenCLAsciiFilter {
     long[] globalThreads;
     long[] localThreads;
 
+    /** Stores the frame size and color mode.
+     * setupCL() should be called before further usage.
+     */
     public OpenCLAsciiFilter(int width, int height, int isColorful){
         this.width = width;
         this.height = height;
@@ -58,6 +65,11 @@ public class OpenCLAsciiFilter {
         outputArray = new int[size];
     }
 
+    /**
+     * Creates the context, queue, buffers and kernel. Uses the first platform's GPU.
+     * Attempts to fall back to CPU if no suitable GPU found.
+     * Errors are thrown as CLException.
+     */
     public int setupCL(){
         globalThreads = new long[]{(long) width/8, (long) height/8};
 
@@ -141,6 +153,10 @@ public class OpenCLAsciiFilter {
         return SUCCESS;
     }
 
+    /**
+     * Uploads a frame, runs the kernel and returns the filtered pixels.
+     * The returned array is reused on every call.
+     */
     public int[] runCLKernel(int[] input) throws RuntimeException{
         long startTime = System.nanoTime();
         if(shutdown){
@@ -175,10 +191,14 @@ public class OpenCLAsciiFilter {
         return outputArray;
     }
 
+    /** Time of the last runCLKernel call in ms.
+     * Counts upload, kernel and readback.
+     */
     public double getLastFrameTimeMs(){
         return lastFrameTimeMs;
     }
 
+    /** Releases all OpenCL objects. */
     public int release(){
         System.out.println("Releasing buffers...");
 
@@ -196,6 +216,7 @@ public class OpenCLAsciiFilter {
         return SUCCESS;
     }
 
+    /** Reads a kernel source file from the classpath. */
     private String readKernelSource(String name){
         try (InputStream in = OpenCLAsciiFilter.class.getClassLoader().getResourceAsStream(name)) {
             if (in == null) {
@@ -207,6 +228,7 @@ public class OpenCLAsciiFilter {
         }
     }
 
+    /** Picks a work-group size that divides the cell grid and fits the device limit. */
     private void findBestWorkGroupSizes(int width, int height, int maxMultiplied){
         int sqrtMax = (int) Math.sqrt(maxMultiplied);
         int bestX = 1, bestY = 1;

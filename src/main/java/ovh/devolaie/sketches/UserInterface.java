@@ -11,6 +11,7 @@ import java.util.List;
 
 import static javax.swing.JOptionPane.showMessageDialog;
 
+/** Launcher window for choosing a camera, resolution and color mode. */
 public class UserInterface extends PApplet {
     private final int WIDTH = 900;
     private final int HEIGHT = 400;
@@ -22,20 +23,24 @@ public class UserInterface extends PApplet {
 
     }
 
+    /** Sets the window size. */
     public void settings(){
         size(WIDTH,HEIGHT);
     }
 
+    /** Sets the title, background and builds the GUI. */
     public void setup(){
         surface.setTitle("ASCII Filter");
         background(unhex("383d45"));
         guiSetup();
     }
 
+    /** Redraws the background every frame */
     public void draw(){
         drawPanels();
     }
 
+    /** Draws the background panels. */
     private void drawPanels(){
         noStroke();
         fill(0xff272e38);
@@ -44,6 +49,7 @@ public class UserInterface extends PApplet {
         rect(610, 50, 280, 340, 20, 20, 20, 20);
     }
 
+    /** Creates the ControlP5 instance, labels and all panels. */
     private void guiSetup(){
         cp5 = new ControlP5(this);
         cp5.begin();
@@ -81,6 +87,7 @@ public class UserInterface extends PApplet {
                 .setFont(font(14));
     }
 
+    /** Builds the color mode selection. */
     public void settingsGUI(){
         cp5.addTextlabel("colorTitle")
                 .setText("Color scale")
@@ -105,6 +112,7 @@ public class UserInterface extends PApplet {
         }
     }
 
+    /** Builds the camera list, resolution fields and start button. */
     public void cameraGUI(){
         cp5.addTextlabel("cameraTitle")
                 .setText("Select camera")
@@ -172,6 +180,12 @@ public class UserInterface extends PApplet {
         }
     }
 
+    /**
+     * DO NOT RENAME
+     * Called by ControlP5 with Start button press - linked by name.
+     *
+     * Reads the settings, rounds the resolution to multiples of 8 and opens the camera window.
+     */
     public void startCamera(){
         try{
             System.out.println((int)(cp5.get(RadioButton.class, "colorRadio").getValue()));
