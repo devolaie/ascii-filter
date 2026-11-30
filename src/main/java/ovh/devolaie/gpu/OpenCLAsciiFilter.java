@@ -2,19 +2,21 @@ package ovh.devolaie.gpu;
 
 import org.jocl.*;
 import ovh.devolaie.font.Font;
-import ovh.devolaie.sketches.CameraWindow;
 
-import java.io.BufferedReader;
-import java.io.FileReader;
-import java.io.IOException;
-import java.net.URL;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 
 import static org.jocl.CL.*;
 
-public class IntegerGPUprocessor {
-    private final CameraWindow cameraWindow;
-    private static final int SUCCESS = 0;
-    private static final int FAIL = 0;
+/**
+ * OpenCL code
+ * Sets up the device and runs the ASCII filter kernel on each frame.
+ */
+public class OpenCLAsciiFilter {
+    private static final String KERNEL_FILE = "ascii_filter.cl";
+    private static final String KERNEL_NAME = "asciiFilter";
+    public static final int SUCCESS = 0;
+    public static final int FAIL = 1;
     private boolean shutdown = false;
     private String source;
     private int isColorful;
@@ -28,11 +30,13 @@ public class IntegerGPUprocessor {
     private int groupSizeX;
     private int groupSizeY;
 
-    private int[] maxWorkGroupSize = new int[1];
+    private long[] maxWorkGroupSize = new long[1];
     private int[] maxDimensions = new int[1];
     private long[] maxWorkItemsSizes = new long[1];
     private long[] totalLocalMemory = new long[1];
     private long[] usedLocalMemory = new long[1];
+
+    private double lastFrameTimeMs = 0;
 
     private cl_context context;
     private cl_device_id devices[];
@@ -48,17 +52,24 @@ public class IntegerGPUprocessor {
     long[] globalThreads;
     long[] localThreads;
 
-    public IntegerGPUprocessor(int width, int height, int isColorful, CameraWindow cameraWindow){
+    /** Stores the frame size and color mode.
+     * setupCL() should be called before further usage.
+     */
+    public OpenCLAsciiFilter(int width, int height, int isColorful){
         this.width = width;
         this.height = height;
         this.size = this.width * this.height;
         this.groupSizeX = 8;
         this.groupSizeY = 8;
         this.isColorful = isColorful;
-        this.cameraWindow = cameraWindow;
         outputArray = new int[size];
     }
 
+    /**
+     * Creates the context, queue, buffers and kernel. Uses the first platform's GPU.
+     * Attempts to fall back to CPU if no suitable GPU found.
+     * Errors are thrown as CLException.
+     */
     public int setupCL(){
         globalThreads = new long[]{(long) width/8, (long) height/8};
 
@@ -105,10 +116,10 @@ public class IntegerGPUprocessor {
         maxWorkItemsSizes = new long[maxDimensions[0]];
         status[0] = clGetDeviceInfo(devices[0], CL_DEVICE_MAX_WORK_ITEM_SIZES, (long) Sizeof.size_t * maxDimensions[0], Pointer.to(maxWorkItemsSizes), null);
 
-        findBestWorkGroupSizes((int)width / 8, (int) height / 8, maxWorkGroupSize[0]);
+        findBestWorkGroupSizes((int)width / 8, (int) height / 8, (int) maxWorkGroupSize[0]);
         localThreads = new long[]{groupSizeX, groupSizeY};
 
-        if (groupSizeX > maxWorkItemsSizes[0] || groupSizeY > maxWorkItemsSizes[1] || groupSizeX * groupSizeY > maxWorkGroupSize[0]) {
+        if (groupSizeX > maxWorkItemsSizes[0] || groupSizeY > maxWorkItemsSizes[1] || (long) groupSizeX * groupSizeY > maxWorkGroupSize[0]) {
             throw new RuntimeException("Unsupported: Device does not support requested number of work items.");
         }
 
@@ -122,13 +133,12 @@ public class IntegerGPUprocessor {
         byte[] font = f.getFlatFont();
         fontBuffer = clCreateBuffer(context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, (long) Sizeof.cl_char * font.length, Pointer.to(font), status);
 
-        URL kernelPath = getKernelPath("integer_gpu_kernel.cl");
-        source = readFileToString(kernelPath.getPath());
+        source = readKernelSource(KERNEL_FILE);
         program = clCreateProgramWithSource(context, 1, new String[]{source}, new long[]{source.length()}, status);
 
         status[0] = clBuildProgram(program, 1, devices, null, null, null);
 
-        kernel = clCreateKernel(program, "gpuKernel", status);
+        kernel = clCreateKernel(program, KERNEL_NAME, status);
 
         status[0] = clSetKernelArg(kernel, 0, Sizeof.cl_mem, Pointer.to(sourceBuffer));
         status[0] = clSetKernelArg(kernel, 1, Sizeof.cl_mem, Pointer.to(outputBuffer));
@@ -143,6 +153,10 @@ public class IntegerGPUprocessor {
         return SUCCESS;
     }
 
+    /**
+     * Uploads a frame, runs the kernel and returns the filtered pixels.
+     * The returned array is reused on every call.
+     */
     public int[] runCLKernel(int[] input) throws RuntimeException{
         long startTime = System.nanoTime();
         if(shutdown){
@@ -173,10 +187,18 @@ public class IntegerGPUprocessor {
         clFinish(commandQueue);
 
         long endTime = System.nanoTime();
-        cameraWindow.setTimePerFrame((endTime - startTime) / 1_000_000.0);
+        lastFrameTimeMs = (endTime - startTime) / 1_000_000.0;
         return outputArray;
     }
 
+    /** Time of the last runCLKernel call in ms.
+     * Counts upload, kernel and readback.
+     */
+    public double getLastFrameTimeMs(){
+        return lastFrameTimeMs;
+    }
+
+    /** Releases all OpenCL objects. */
     public int release(){
         System.out.println("Releasing buffers...");
 
@@ -184,6 +206,7 @@ public class IntegerGPUprocessor {
         shutdown = true;
         clReleaseMemObject(sourceBuffer);
         clReleaseMemObject(outputBuffer);
+        clReleaseMemObject(fontBuffer);
         clReleaseKernel(kernel);
         clReleaseProgram(program);
         clReleaseCommandQueue(commandQueue);
@@ -193,26 +216,19 @@ public class IntegerGPUprocessor {
         return SUCCESS;
     }
 
-    private String readFileToString(String filePath){
-        StringBuilder content = new StringBuilder();
-
-        try (BufferedReader reader = new BufferedReader(new FileReader(filePath))){
-            String line;
-            while((line = reader.readLine()) != null){
-                content.append(line).append(System.lineSeparator());
+    /** Reads a kernel source file from the classpath. */
+    private String readKernelSource(String name){
+        try (InputStream in = OpenCLAsciiFilter.class.getClassLoader().getResourceAsStream(name)) {
+            if (in == null) {
+                throw new IllegalStateException("Kernel not found on classpath: " + name);
             }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read kernel " + name, e);
         }
-        catch(IOException e){
-            System.out.println("Reading kernel source failed: " + e.getMessage());
-        }
-        return content.toString();
     }
 
-    private URL getKernelPath(String name){
-        URL kernelURL = IntegerGPUprocessor.class.getClassLoader().getResource(name);
-        return kernelURL;
-    }
-
+    /** Picks a work-group size that divides the cell grid and fits the device limit. */
     private void findBestWorkGroupSizes(int width, int height, int maxMultiplied){
         int sqrtMax = (int) Math.sqrt(maxMultiplied);
         int bestX = 1, bestY = 1;
